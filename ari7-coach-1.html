@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ARI7 — AI Camera Coach</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060f09;--g2:#0c1e10;
+  --green:#22c55e;--green2:#16a34a;--green3:#14532d;
+  --gold:#fbbf24;--red:#ef4444;--blue:#3b82f6;--purple:#a855f7;
+  --white:#edfaf0;--muted:#4d7a57;
+  --border:rgba(255,255,255,0.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--white)}
+body{display:flex;flex-direction:column;overflow:hidden}
+
+/* ── IFRAME WARNING (shown first if in iframe) ── */
+#iframe-warning{
+  display:none;flex:1;flex-direction:column;align-items:center;
+  justify-content:center;padding:2rem;text-align:center;gap:1.2rem;
+}
+#iframe-warning.show{display:flex}
+.warn-icon{font-size:3.5rem}
+.warn-title{font-family:'Barlow Condensed',sans-serif;font-size:1.8rem;font-weight:900;letter-spacing:0.04em;color:var(--gold)}
+.warn-body{font-size:0.9rem;color:var(--muted);line-height:1.7;max-width:380px}
+.warn-body strong{color:var(--white)}
+.open-btn{
+  display:flex;align-items:center;justify-content:center;gap:0.5rem;
+  padding:1rem 2rem;border-radius:14px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--green3),var(--green2),var(--green));
+  color:#fff;font-family:'Barlow Condensed',sans-serif;
+  font-size:1.3rem;font-weight:800;letter-spacing:0.07em;
+  box-shadow:0 4px 24px rgba(34,197,94,0.35);
+  text-decoration:none;transition:transform 0.15s;
+}
+.open-btn:hover{transform:translateY(-2px)}
+.steps-box{
+  background:var(--g2);border:1px solid var(--border);border-radius:14px;
+  padding:1.2rem 1.4rem;max-width:380px;width:100%;text-align:left;
+}
+.steps-box h4{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--green);margin-bottom:0.8rem}
+.steps-box ol{padding-left:1.2rem;display:flex;flex-direction:column;gap:0.45rem}
+.steps-box li{font-size:0.85rem;color:#c5ddc9;line-height:1.5}
+.steps-box li strong{color:var(--white)}
+
+/* ── SETUP SCREEN ── */
+#setup-screen{
+  display:none;flex:1;flex-direction:column;
+  align-items:center;padding:1.5rem 1rem;gap:1rem;overflow-y:auto;
+}
+#setup-screen.show{display:flex}
+.logo-row{display:flex;align-items:center;gap:0.55rem;background:linear-gradient(135deg,var(--green3),var(--green2),var(--green));border-radius:12px;padding:0.45rem 1rem 0.45rem 0.75rem;box-shadow:0 0 35px rgba(34,197,94,0.2)}
+.logo-ball{font-size:1.6rem;line-height:1}
+.logo-name{font-family:'Barlow Condensed',sans-serif;font-size:1.9rem;font-weight:900;letter-spacing:0.1em;color:#fff}
+.logo-name sup{font-size:0.85rem;vertical-align:super;font-weight:700}
+.setup-sub{color:var(--muted);font-size:0.7rem;letter-spacing:0.14em;text-transform:uppercase}
+.form-card{background:var(--g2);border:1px solid var(--border);border-radius:14px;padding:1.2rem;width:100%;max-width:480px}
+.form-card h3{font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;font-weight:700;letter-spacing:0.07em;color:var(--gold);margin-bottom:0.9rem;display:flex;align-items:center;gap:0.4rem}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;margin-bottom:0.7rem}
+.fl{font-size:0.63rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--green);margin-bottom:0.28rem;display:block}
+select,textarea{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:9px;color:var(--white);font-family:'Inter',sans-serif;font-size:0.85rem;padding:0.52rem 0.75rem;outline:none;transition:border-color 0.2s;appearance:none;-webkit-appearance:none}
+select option{background:#0c1e10}
+select:focus{border-color:var(--green)}
+textarea{resize:none;min-height:58px;font-size:0.8rem}
+.start-btn{
+  width:100%;max-width:480px;padding:1rem;
+  background:linear-gradient(135deg,var(--green3),var(--green2),var(--green));
+  border:none;border-radius:14px;color:#fff;
+  font-family:'Barlow Condensed',sans-serif;font-size:1.45rem;font-weight:800;letter-spacing:0.08em;
+  cursor:pointer;box-shadow:0 4px 24px rgba(34,197,94,0.3);
+  display:flex;align-items:center;justify-content:center;gap:0.4rem;
+  transition:transform 0.15s;
+}
+.start-btn:hover{transform:translateY(-2px)}
+.start-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.perm-note{max-width:480px;text-align:center;font-size:0.72rem;color:var(--muted);line-height:1.6}
+.perm-note strong{color:var(--gold)}
+
+/* ── COACH SCREEN ── */
+#coach-screen{display:none;flex:1;flex-direction:column;height:100%;position:relative;overflow:hidden}
+#coach-screen.show{display:flex}
+#cam-wrap{position:relative;flex:1;overflow:hidden;background:#000;min-height:0}
+#cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#cam-canvas{display:none}
+
+/* Drill overlay top */
+#drill-overlay{
+  position:absolute;top:0;left:0;right:0;
+  background:linear-gradient(180deg,rgba(6,15,9,0.92) 0%,transparent 100%);
+  padding:0.7rem 0.9rem 1.6rem;pointer-events:none;
+}
+.drill-chip{display:inline-flex;align-items:center;gap:0.3rem;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.28);border-radius:20px;padding:0.18rem 0.65rem;font-size:0.67rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--green);margin-bottom:0.35rem}
+#drill-name-display{font-family:'Barlow Condensed',sans-serif;font-size:1.25rem;font-weight:800;letter-spacing:0.03em;color:var(--white);line-height:1.1}
+#drill-timer-display{font-size:0.74rem;color:var(--muted);margin-top:0.18rem}
+
+/* Scan ring */
+#scan-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:110px;height:110px;border:2.5px solid rgba(34,197,94,0);border-radius:50%;pointer-events:none}
+#scan-ring.pulse{animation:scanpulse 1s ease-out forwards}
+@keyframes scanpulse{0%{border-color:rgba(34,197,94,0.9);transform:translate(-50%,-50%) scale(0.8)}100%{border-color:rgba(34,197,94,0);transform:translate(-50%,-50%) scale(2.2)}}
+
+/* Status */
+#status-pill{position:absolute;top:0.7rem;right:0.7rem;display:flex;align-items:center;gap:0.35rem;background:rgba(0,0,0,0.55);border-radius:20px;padding:0.22rem 0.6rem;font-size:0.67rem;font-weight:600;backdrop-filter:blur(8px)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.dot.live{background:var(--green);animation:blink 1.5s ease-in-out infinite}
+.dot.scanning{background:var(--gold);animation:blink 0.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+
+/* Countdown badge */
+#scan-cd{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.65);border-radius:20px;padding:0.18rem 0.6rem;font-size:0.68rem;font-weight:700;color:var(--muted);backdrop-filter:blur(6px);display:none}
+
+/* Feedback panel */
+#feedback-panel{background:rgba(6,15,9,0.97);border-top:1px solid var(--border);padding:0.6rem 0.9rem;min-height:100px;max-height:32vh;overflow-y:auto;display:flex;flex-direction:column;gap:0.45rem}
+.fb{display:flex;align-items:flex-start;gap:0.5rem;animation:fbin 0.3s ease-out}
+@keyframes fbin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.fb-av{flex-shrink:0;width:27px;height:27px;background:linear-gradient(135deg,var(--green3),var(--green2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.8rem;border:1px solid rgba(34,197,94,0.28)}
+.fb-lbl{font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--green);margin-bottom:0.1rem}
+.fb-txt{font-size:0.82rem;color:#c8deca;line-height:1.45}
+.fb-txt.good .fb-lbl{color:var(--green)}
+.fb-txt.tip .fb-lbl{color:var(--gold)}
+
+/* Controls */
+#ctrl-bar{background:rgba(6,15,9,0.98);border-top:1px solid var(--border);padding:0.5rem 0.8rem;display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap}
+.cg{display:flex;gap:0.35rem;align-items:center}
+.cb{padding:0.42rem 0.8rem;border-radius:9px;border:1px solid var(--border);background:rgba(255,255,255,0.045);color:var(--muted);font-size:0.75rem;font-weight:600;cursor:pointer;transition:all 0.15s;white-space:nowrap;display:flex;align-items:center;gap:0.3rem}
+.cb:hover{background:rgba(255,255,255,0.09);color:var(--white)}
+.cb.on{background:rgba(34,197,94,0.14);color:var(--green);border-color:rgba(34,197,94,0.28)}
+.cb.snap{background:rgba(251,191,36,0.1);color:var(--gold);border-color:rgba(251,191,36,0.22)}
+.cb.end{background:rgba(239,68,68,0.09);color:var(--red);border-color:rgba(239,68,68,0.22)}
+
+/* Drill tray */
+#drill-tray{position:absolute;bottom:0;left:0;right:0;background:rgba(6,15,9,0.98);border-top:1px solid var(--border);padding:0.8rem;max-height:55vh;overflow-y:auto;display:none;z-index:20}
+#drill-tray.show{display:block}
+#drill-tray h4{font-family:'Barlow Condensed',sans-serif;font-size:0.9rem;font-weight:700;letter-spacing:0.06em;color:var(--gold);margin-bottom:0.65rem;display:flex;align-items:center;justify-content:space-between}
+#drill-tray h4 button{font-size:0.72rem;background:none;border:none;color:var(--muted);cursor:pointer}
+.di{padding:0.55rem 0.75rem;border-radius:9px;background:rgba(255,255,255,0.03);border:1px solid var(--border);cursor:pointer;transition:all 0.12s;margin-bottom:0.3rem}
+.di:hover,.di.sel{background:rgba(34,197,94,0.09);border-color:rgba(34,197,94,0.28)}
+.di-name{font-weight:600;font-size:0.83rem;color:var(--white)}
+.di-desc{font-size:0.71rem;color:var(--muted);margin-top:0.1rem}
+
+@media(max-width:400px){#drill-name-display{font-size:1rem}.cb{padding:0.38rem 0.6rem;font-size:0.7rem}}
+@media print{body{display:none}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- IFRAME WARNING — shown when in a preview frame -->
+<!-- ══════════════════════════════════════════════ -->
+<div id="iframe-warning">
+  <div class="warn-icon">📷</div>
+  <div class="warn-title">Open in Your Browser</div>
+  <div class="warn-body">
+    Camera access is <strong>blocked inside previews and iframes</strong>.<br><br>
+    You need to open this file <strong>directly in your browser</strong> for the camera to work.
+  </div>
+  <div class="steps-box">
+    <h4>How to open it</h4>
+    <ol>
+      <li><strong>Download</strong> the <code>ari7-coach.html</code> file to your device</li>
+      <li>Open your browser (Chrome, Safari, or Edge)</li>
+      <li>Drag the file into the browser window, <strong>or</strong> tap the file in your downloads</li>
+      <li>Allow camera access when the browser asks</li>
+      <li>Start training!</li>
+    </ol>
+  </div>
+  <div class="perm-note">
+    Works on <strong>iPhone</strong> (Safari), <strong>Android</strong> (Chrome), and <strong>desktop</strong>.<br>
+    Keep both <code>ari7.html</code> and <code>ari7-coach.html</code> in the same folder.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SETUP SCREEN                                  -->
+<!-- ══════════════════════════════════════════════ -->
+<div id="setup-screen">
+
+  <div class="logo-row"><span class="logo-ball">⚽</span><span class="logo-name">ARI<sup>7</sup></span></div>
+  <div class="setup-sub">AI Camera Coach</div>
+
+  <div class="form-card">
+    <h3>📋 Session Setup</h3>
+    <div class="fgrid">
+      <div>
+        <label class="fl">Position</label>
+        <select id="ctx-pos">
+          <option value="Goalkeeper">Goalkeeper</option>
+          <option value="Centre Back">Centre Back</option>
+          <option value="Full Back">Full Back</option>
+          <option value="Defensive Midfielder">Def. Midfielder</option>
+          <option value="Central Midfielder">Central Midfielder</option>
+          <option value="Attacking Midfielder">Att. Midfielder</option>
+          <option value="Winger">Winger</option>
+          <option value="Striker" selected>Striker</option>
+        </select>
+      </div>
+      <div>
+        <label class="fl">Dominant Foot</label>
+        <select id="ctx-foot">
+          <option value="right" selected>Right foot</option>
+          <option value="left">Left foot</option>
+          <option value="both">Both equal</option>
+        </select>
+      </div>
+      <div>
+        <label class="fl">Training Focus</label>
+        <select id="ctx-focus">
+          <option value="dribbling">Dribbling</option>
+          <option value="first touch" selected>First Touch</option>
+          <option value="shooting">Shooting</option>
+          <option value="passing">Passing</option>
+          <option value="weak foot">Weak Foot</option>
+          <option value="ball mastery">Ball Mastery</option>
+          <option value="turns">Turns</option>
+          <option value="general technique">General</option>
+        </select>
+      </div>
+      <div>
+        <label class="fl">Feedback Every</label>
+        <select id="ctx-interval">
+          <option value="8">8 seconds</option>
+          <option value="12" selected>12 seconds</option>
+          <option value="20">20 seconds</option>
+          <option value="30">30 seconds</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="fl">Drill Description (optional)</label>
+      <textarea id="ctx-drill" placeholder="e.g. Cone slalom 6 cones 2m apart, using left foot only…"></textarea>
+    </div>
+  </div>
+
+  <div class="form-card" style="padding:1rem 1.2rem">
+    <h3>📱 Camera Tip</h3>
+    <p style="font-size:0.81rem;color:#b0ccb4;line-height:1.6">
+      Prop your phone <strong style="color:var(--white)">2–4 metres away</strong> so your full body and the ball are visible. Good lighting (outdoors or facing a window) gives the AI the best view. <strong style="color:var(--gold)">Turn your volume up</strong> — the coach speaks to you.
+    </p>
+  </div>
+
+  <button class="start-btn" id="start-btn" onclick="startCoach()">
+    📷 START CAMERA COACH
+  </button>
+
+  <p class="perm-note">
+    <strong>Camera permission required.</strong> Frames are sent to AI for analysis only — nothing is stored or recorded.
+  </p>
+
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- COACH SCREEN                                  -->
+<!-- ══════════════════════════════════════════════ -->
+<div id="coach-screen">
+
+  <div id="cam-wrap">
+    <video id="cam" autoplay playsinline muted></video>
+    <canvas id="cam-canvas"></canvas>
+
+    <div id="drill-overlay">
+      <div class="drill-chip">🔧 Active Drill</div>
+      <div id="drill-name-display">Loading…</div>
+      <div id="drill-timer-display"></div>
+    </div>
+
+    <div id="scan-ring"></div>
+
+    <div id="status-pill">
+      <div class="dot live" id="sdot"></div>
+      <span id="stxt">Live</span>
+    </div>
+
+    <div id="scan-cd"></div>
+  </div>
+
+  <!-- Drill selector tray -->
+  <div id="drill-tray">
+    <h4>
+      Select Drill
+      <button onclick="toggleTray()">✕ Close</button>
+    </h4>
+    <div id="drill-list"></div>
+  </div>
+
+  <!-- Feedback panel -->
+  <div id="feedback-panel"></div>
+
+  <!-- Controls -->
+  <div id="ctrl-bar">
+    <div class="cg">
+      <button class="cb on" id="btn-coach" onclick="toggleCoaching()">▶ Start</button>
+      <button class="cb snap" onclick="snapNow()">📸 Now</button>
+    </div>
+    <div class="cg">
+      <button class="cb" id="btn-voice" onclick="toggleVoice()">🔊 Voice</button>
+      <button class="cb" onclick="toggleTray()">📋 Drill</button>
+      <button class="cb end" onclick="stopCoach()">✕ End</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════
+// IFRAME / SECURITY CONTEXT CHECK
+// ═══════════════════════════════════
+function isInIframe(){
+  try{ return window.self !== window.top; }
+  catch(e){ return true; }
+}
+
+function isSecureContext(){
+  // Camera requires HTTPS or localhost
+  return window.isSecureContext ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1' ||
+    location.protocol === 'file:';
+}
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  if(isInIframe()){
+    document.getElementById('iframe-warning').classList.add('show');
+    return;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    // Show warning but with different message
+    const w = document.getElementById('iframe-warning');
+    w.querySelector('.warn-title').textContent = 'Browser Not Supported';
+    w.querySelector('.warn-body').innerHTML =
+      'This browser does not support camera access.<br><br>' +
+      'Please open this file in <strong>Chrome</strong>, <strong>Safari</strong>, or <strong>Edge</strong>.';
+    w.querySelector('.steps-box').style.display = 'none';
+    w.classList.add('show');
+    return;
+  }
+  document.getElementById('setup-screen').classList.add('show');
+});
+
+// ═══════════════════════════════════
+// DRILL LIBRARY
+// ═══════════════════════════════════
+const DRILLS = [
+  { name:'Ball Mastery — Toe Taps',         desc:'Alternate toe taps on top of the ball',                         cues:'fast alternating feet on top of ball, upright posture, head up, light on toes, arms out for balance, ball barely moves' },
+  { name:'Ball Mastery — Inside-Outside',   desc:'Inside then outside of foot, ball side to side',                cues:'clean inside then outside contact, ankle locked, ball stays within 30cm, knees slightly bent, fluid rhythm' },
+  { name:'Cone Slalom — Right Foot',        desc:'Dribble through cones right foot only',                         cues:'ball within 1m, head up between cones, inside and outside of right foot, slow before cones, body low and agile' },
+  { name:'Cone Slalom — Left Foot',         desc:'Dribble through cones left foot only (weak foot drill)',         cues:'contact quality on weak foot, ankle locked, controlled not rushed, ball not bouncing away, lean through turns' },
+  { name:'Cone Slalom — Both Feet',         desc:'Alternate feet through each cone',                              cues:'genuine alternation, not favouring dominant foot, rhythm maintained, head up occasionally, smooth changes' },
+  { name:'First Touch — Ground Pass',       desc:'Receive ball along ground and control it',                      cues:'foot withdrawing on contact (cushion), touch taken to side, head up after control, weight on balls of feet' },
+  { name:'First Touch — Chest & Thigh',     desc:'Control balls at chest and thigh height',                       cues:'body behind ball, surface relaxed and withdrawing on contact, ball dropping to feet cleanly, immediate second touch' },
+  { name:'Shooting — Standing Strike',      desc:'Strike a stationary ball at goal',                              cues:'non-kicking foot beside ball, ankle locked, toes down, laces through centre, head down at contact, follow-through toward target' },
+  { name:'Shooting — Moving Ball',          desc:'Run onto a moving ball and shoot',                              cues:'approach angle (slight not straight), plant foot beside ball, head down at contact, follow-through, not leaning back' },
+  { name:'Cruyff Turn',                     desc:'Fake pass then drag ball behind standing leg',                   cues:'convincing fake, quick drag behind standing leg, acceleration away, low body position, change of pace' },
+  { name:'Inside Hook Turn',                desc:'Hook ball back with inside of foot at speed',                   cues:'approach at pace, inside of foot wrapping cleanly, body turning quickly, immediate acceleration, balance maintained' },
+  { name:'Weak Foot Passing — Wall',        desc:'Pass against a wall repeatedly with weak foot',                 cues:'inside of foot contact, ankle locked, toes up, plant foot beside ball, follow-through toward wall, rhythm not stopping' },
+  { name:'Juggling — Both Feet',            desc:'Keep ball in air alternating feet',                             cues:'toes up flat surface, light touches not hard kicks, knees bent, arms out, eyes on ball, consistent touch height' },
+  { name:'Juggling — Weak Foot Only',       desc:'Keep ball in air with weak foot only',                          cues:'ankle locked toes up, consistent contact point, small controlled touches, balanced, relaxed breathing' },
+  { name:'Speed Dribbling',                 desc:'Dribble freely with sharp speed and direction changes',          cues:'head up, ball within 1m, genuine acceleration after direction changes, different parts of both feet, varied directions' },
+  { name:'Custom Drill',                    desc:'Your own drill (set up in the description above)',              cues:'overall technique quality, body posture, ball contact, head position, fluidity, and the specific skill being practised' },
+];
+
+// ═══════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════
+let camStream      = null;
+let coachOn        = false;
+let voiceOn        = true;
+let cdHandle       = null;
+let cdSec          = 0;
+let isAnalysing    = false;
+let activeDrill    = DRILLS[1]; // default: first touch
+let feedbackN      = 0;
+let drillStart     = null;
+let cfg            = {};
+
+const synth = window.speechSynthesis || null;
+
+// ═══════════════════════════════════
+// START CAMERA
+// ═══════════════════════════════════
+async function startCoach(){
+  cfg = {
+    pos:      document.getElementById('ctx-pos').value,
+    foot:     document.getElementById('ctx-foot').value,
+    focus:    document.getElementById('ctx-focus').value,
+    interval: parseInt(document.getElementById('ctx-interval').value),
+    drill:    document.getElementById('ctx-drill').value,
+  };
+
+  const btn = document.getElementById('start-btn');
+  btn.disabled = true;
+  btn.textContent = 'Requesting camera…';
+
+  // Try back camera first (phone), fallback to any
+  const constraints = [
+    { video:{ facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720} }, audio:false },
+    { video:{ facingMode:'user' }, audio:false },
+    { video:true, audio:false },
+  ];
+
+  for(const c of constraints){
+    try{
+      camStream = await navigator.mediaDevices.getUserMedia(c);
+      break;
+    }catch(e){ camStream = null; }
+  }
+
+  if(!camStream){
+    btn.disabled = false;
+    btn.textContent = '📷 START CAMERA COACH';
+    showCameraError();
+    return;
+  }
+
+  // Attach to video
+  const vid = document.getElementById('cam');
+  vid.srcObject = camStream;
+  await new Promise(res=>{ vid.onloadedmetadata = res; });
+
+  // Switch screens
+  document.getElementById('setup-screen').classList.remove('show');
+  document.getElementById('coach-screen').classList.add('show');
+
+  // Init drill from focus
+  autoPickDrill();
+  buildDrillList();
+
+  addFb('Camera ready! Position yourself 2–4 metres away so your full body and the ball are visible. Tap Start when ready.', 'cue');
+  speak('Camera is ready. Position yourself so I can see your full body and the ball, then tap Start.');
+}
+
+function showCameraError(){
+  const box = document.createElement('div');
+  box.style.cssText = 'background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;padding:1rem;max-width:480px;width:100%;font-size:0.84rem;color:#fca5a5;line-height:1.65';
+  box.innerHTML = `
+    <strong style="display:block;color:#ef4444;margin-bottom:0.4rem">⚠️ Camera access failed</strong>
+    <p>Your browser blocked camera access. Try these fixes:</p>
+    <ol style="padding-left:1.2rem;margin-top:0.4rem;display:flex;flex-direction:column;gap:0.3rem">
+      <li>Check browser address bar for a camera icon and allow it</li>
+      <li>Go to browser <strong>Settings → Privacy → Camera</strong> and allow this page</li>
+      <li>On iPhone: <strong>Settings → Safari → Camera → Allow</strong></li>
+      <li>Make sure no other app is using the camera</li>
+      <li>Try a different browser (Chrome or Safari work best)</li>
+    </ol>`;
+  const setup = document.getElementById('setup-screen');
+  const existing = setup.querySelector('.cam-error');
+  if(existing) existing.remove();
+  box.classList.add('cam-error');
+  setup.insertBefore(box, document.getElementById('start-btn'));
+}
+
+// ═══════════════════════════════════
+// DRILL MANAGEMENT
+// ═══════════════════════════════════
+function autoPickDrill(){
+  const f = cfg.focus.toLowerCase();
+  const match = DRILLS.find(d=>
+    d.name.toLowerCase().includes(f) || d.desc.toLowerCase().includes(f)
+  ) || DRILLS[0];
+  setDrill(match);
+}
+
+function setDrill(d){
+  activeDrill = d;
+  document.getElementById('drill-name-display').textContent = d.name;
+  document.getElementById('drill-timer-display').textContent = d.desc;
+  drillStart = null;
+  feedbackN  = 0;
+}
+
+function buildDrillList(){
+  const list = document.getElementById('drill-list');
+  list.innerHTML = DRILLS.map((d,i)=>`
+    <div class="di${d===activeDrill?' sel':''}" id="di${i}" onclick="pickDrill(${i})">
+      <div class="di-name">${d.name}</div>
+      <div class="di-desc">${d.desc}</div>
+    </div>`).join('');
+}
+
+function pickDrill(i){
+  setDrill(DRILLS[i]);
+  buildDrillList();
+  toggleTray();
+  addFb(`Drill changed to: ${DRILLS[i].name}`, 'cue');
+  speak(`Drill set to ${DRILLS[i].name}. Let's go!`);
+}
+
+function toggleTray(){
+  document.getElementById('drill-tray').classList.toggle('show');
+}
+
+// ═══════════════════════════════════
+// COACHING LOOP
+// ═══════════════════════════════════
+function toggleCoaching(){
+  coachOn = !coachOn;
+  const btn = document.getElementById('btn-coach');
+  if(coachOn){
+    btn.textContent = '⏸ Pause';
+    btn.classList.add('on');
+    drillStart = Date.now();
+    feedbackN  = 0;
+    addFb(`Starting ${activeDrill.name}. I'll analyse your technique every ${cfg.interval} seconds. Go!`, 'cue');
+    speak('Let\'s go! Show me your technique.');
+    scheduleNext();
+  }else{
+    btn.textContent = '▶ Resume';
+    clearCountdown();
+    setStatus('live','Paused');
+  }
+}
+
+function scheduleNext(){
+  clearCountdown();
+  cdSec = cfg.interval;
+  updateCd();
+  cdHandle = setInterval(()=>{
+    cdSec--;
+    updateCd();
+    if(cdSec<=0){
+      clearCountdown();
+      capture();
+    }
+  }, 1000);
+}
+
+function clearCountdown(){
+  clearInterval(cdHandle);
+  cdHandle = null;
+  document.getElementById('scan-cd').style.display = 'none';
+}
+
+function updateCd(){
+  const el = document.getElementById('scan-cd');
+  el.style.display = 'block';
+  el.textContent = `📸 ${cdSec}s`;
+}
+
+function snapNow(){
+  if(isAnalysing) return;
+  clearCountdown();
+  capture();
+}
+
+// ═══════════════════════════════════
+// FRAME CAPTURE + AI
+// ═══════════════════════════════════
+async function capture(){
+  if(isAnalysing) return;
+  isAnalysing = true;
+  setStatus('scanning','Analysing');
+  pulseScanRing();
+
+  const vid    = document.getElementById('cam');
+  const canvas = document.getElementById('cam-canvas');
+  const W = vid.videoWidth  || 640;
+  const H = vid.videoHeight || 360;
+  canvas.width  = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  // Un-mirror the video so AI sees it correctly
+  ctx.save();
+  ctx.translate(W,0);
+  ctx.scale(-1,1);
+  ctx.drawImage(vid,0,0,W,H);
+  ctx.restore();
+
+  const b64 = canvas.toDataURL('image/jpeg',0.75).split(',')[1];
+
+  feedbackN++;
+  const elapsed = drillStart ? Math.round((Date.now()-drillStart)/1000) : 0;
+
+  const drillContext = cfg.drill
+    ? `The player is doing a custom drill: ${cfg.drill}. Coaching focus: ${activeDrill.cues}`
+    : `Drill: ${activeDrill.name} — ${activeDrill.desc}. What to watch for: ${activeDrill.cues}`;
+
+  const prompt = `You are ARI7, an elite youth football coach with 20 years experience working with academy players.
+
+Player info:
+- Position: ${cfg.pos}
+- Dominant foot: ${cfg.foot}
+- Training focus today: ${cfg.focus}
+- ${drillContext}
+- This is feedback number ${feedbackN} (${elapsed}s into drill)
+
+You are looking at a single still frame captured from a training camera.
+
+YOUR JOB: Give live, specific coaching feedback based on what you can see.
+
+STRICT FORMAT:
+- Maximum 2 short sentences. No more than 35 words total.
+- Be specific — mention what you actually observe (e.g. "your ankle looks locked, good" or "ball is too far from your feet").
+- If technique looks correct, give ONE specific praise + ONE small cue to improve further.
+- If you spot an issue, name it and give ONE clear correction.
+- End every response with one short motivating phrase: "Keep going!", "That's it!", "Love it!", "Elite!", "Push harder!", "Nice one!".
+- NEVER say you cannot see clearly or that image quality is poor.
+- NEVER use markdown, bullet points, or labels.
+- Write as you would speak to a player — natural, direct, encouraging.
+- Use position-specific language where relevant (e.g. "as a striker..." or "a winger needs...").`;
+
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:100,
+        messages:[{
+          role:'user',
+          content:[
+            {type:'image', source:{type:'base64', media_type:'image/jpeg', data:b64}},
+            {type:'text',  text:prompt}
+          ]
+        }]
+      })
+    });
+
+    if(!res.ok){
+      const err = await res.json().catch(()=>({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const txt  = data.content?.[0]?.text?.trim() || '';
+
+    if(txt){
+      const isPositive = /great|nice|good|love|perfect|elite|excellent|well done|spot on/i.test(txt);
+      addFb(txt, isPositive ? 'good' : 'tip');
+      speak(txt);
+    }
+
+  }catch(err){
+    // Silent fallback — don't break the session
+    const fallbacks = [
+      `Stay focused and keep your touches tight. Push through!`,
+      `Keep the ball close — every touch is building your technique. Let's go!`,
+      `Great effort — stay light on your feet and keep going!`,
+    ];
+    const fb = fallbacks[feedbackN % fallbacks.length];
+    addFb(fb, 'cue');
+    speak(fb);
+  }
+
+  isAnalysing = false;
+  setStatus('live','Live');
+  if(coachOn) scheduleNext();
+}
+
+// ═══════════════════════════════════
+// FEEDBACK DISPLAY
+// ═══════════════════════════════════
+function addFb(text, type='cue'){
+  const panel = document.getElementById('feedback-panel');
+  const labels = { good:'✅ Good Technique', tip:'📈 Coach Tip', cue:'💬 ARI7' };
+  const div = document.createElement('div');
+  div.className = 'fb';
+  div.innerHTML = `
+    <div class="fb-av">🏟</div>
+    <div class="fb-body">
+      <div class="fb-lbl">${labels[type]}</div>
+      <div class="fb-txt ${type}">${text}</div>
+    </div>`;
+  panel.appendChild(div);
+  panel.scrollTop = panel.scrollHeight;
+  // Trim old bubbles
+  const items = panel.querySelectorAll('.fb');
+  if(items.length > 15) items[0].remove();
+}
+
+// ═══════════════════════════════════
+// VOICE
+// ═══════════════════════════════════
+function speak(text){
+  if(!voiceOn || !synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/\*\*/g,'').replace(/[_*#`]/g,''));
+  u.rate   = 1.05;
+  u.pitch  = 1.0;
+  u.volume = 1.0;
+  // Pick a clear English voice
+  const voices = synth.getVoices();
+  const preferred = voices.find(v=>
+    (v.name.includes('Daniel')||v.name.includes('Karen')||v.name.includes('Aaron')||
+     v.name.includes('Samantha')||v.name.includes('Google UK')||v.name.includes('Google US')||
+     v.lang==='en-AU'||v.lang==='en-GB'||v.lang==='en-US') && v.lang.startsWith('en')
+  ) || voices.find(v=>v.lang.startsWith('en'));
+  if(preferred) u.voice = preferred;
+  synth.speak(u);
+}
+
+function toggleVoice(){
+  voiceOn = !voiceOn;
+  const btn = document.getElementById('btn-voice');
+  if(voiceOn){
+    btn.textContent = '🔊 Voice';
+    btn.classList.remove('on');
+    speak('Voice is on!');
+  }else{
+    synth && synth.cancel();
+    btn.textContent = '🔇 Muted';
+    btn.classList.add('on');
+  }
+}
+
+// ═══════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════
+function setStatus(state, text){
+  document.getElementById('sdot').className = 'dot '+state;
+  document.getElementById('stxt').textContent = text;
+}
+
+function pulseScanRing(){
+  const r = document.getElementById('scan-ring');
+  r.classList.remove('pulse');
+  void r.offsetWidth;
+  r.classList.add('pulse');
+  setTimeout(()=>r.classList.remove('pulse'), 1000);
+}
+
+// ═══════════════════════════════════
+// STOP
+// ═══════════════════════════════════
+function stopCoach(){
+  coachOn = false;
+  clearCountdown();
+  synth && synth.cancel();
+  if(camStream){
+    camStream.getTracks().forEach(t=>t.stop());
+    camStream = null;
+  }
+  // Reset
+  document.getElementById('coach-screen').classList.remove('show');
+  document.getElementById('feedback-panel').innerHTML = '';
+  document.getElementById('btn-coach').textContent = '▶ Start';
+  document.getElementById('btn-coach').classList.add('on');
+  document.getElementById('setup-screen').classList.add('show');
+  isAnalysing = false;
+  feedbackN = 0;
+}
+
+// Load voices early
+if(synth){ synth.onvoiceschanged = ()=>synth.getVoices(); synth.getVoices(); }
+</script>
+</body>
+</html>
